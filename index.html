@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fehérje kalkulátor - Fogyáshoz</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:18px;color:#111}
+  h1{font-size:1.4rem;margin-bottom:6px}
+  label{display:block;margin-top:10px;font-weight:600}
+  input,select{padding:8px;margin-top:6px;width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:8px}
+  .row{display:flex;gap:10px}
+  .col{flex:1}
+  .result{margin-top:14px;padding:12px;border-radius:10px;background:#f6f7fb;border:1px solid #e2e6f0}
+  button{margin-top:12px;padding:10px 12px;border:none;border-radius:10px;background:#1f8ef1;color:white;font-weight:600;cursor:pointer}
+  small{color:#555}
+  .muted{color:#666;font-size:0.9rem}
+</style>
+</head>
+<body>
+<h1>Fehérje-kalkulátor (fogyáshoz)</h1>
+<p class="muted">Gyors, reklámmentes — írd be a testsúlyt és válaszd a célod. Ajánlott tartomány fogyáshoz: <strong>1.6–2.0 g / testsúly-kg</strong>.</p>
+
+<label>Testsúly (kg)</label>
+<input type="number" id="weight" min="30" max="300" step="0.1" value="88">
+
+<label>Cél</label>
+<select id="goal">
+  <option value="fatloss">Fogyás (izomvédelem)</option>
+  <option value="maintenance">Fenntartás</option>
+  <option value="muscle">Izomépítés</option>
+</select>
+
+<label>Preferencia (milyen erős fehérje)</label>
+<div class="row">
+  <div class="col"><label><input type="radio" name="level" value="1.6"> Konzervatív (1.6 g/kg)</label></div>
+  <div class="col"><label><input type="radio" name="level" value="1.8" checked> Alap (1.8 g/kg)</label></div>
+  <div class="col"><label><input type="radio" name="level" value="2.0"> Magas (2.0 g/kg)</label></div>
+</div>
+
+<label>Ha van napi kalóriakereted (opcionális)</label>
+<input type="number" id="calories" placeholder="Pl. 1400 (üres = nem számolja a %-ot)">
+
+<div class="result" id="out">
+  <div>Javasolt fehérje: <strong id="grams">—</strong> g / nap</div>
+  <div class="muted">Ez kb. <strong id="kalp">—</strong> kcal a fehérjéből.</div>
+  <div class="muted">Összes kalória %-a (ha megadtad a keretet): <strong id="pct">—</strong>%</div>
+</div>
+
+<button id="calc">Számolás</button>
+<button id="copy" style="background:#2ecc71;margin-left:8px">Eredmény másolása</button>
+
+<script>
+function calc(){
+  const w = parseFloat(document.getElementById('weight').value);
+  if(!w || w < 30){
+    alert('Írd be a helyes testsúlyt (kg).');
+    return;
+  }
+  const goal = document.getElementById('goal').value;
+  const levelEls = document.getElementsByName('level');
+  let mult = 1.8;
+  for(const e of levelEls){ if(e.checked) mult = parseFloat(e.value); }
+
+  // cél-specifikus módosítás: ha fogyás, tartjuk magasabb szinten;
+  if(goal === 'fatloss' && mult < 1.6) mult = 1.6;
+  if(goal === 'muscle' && mult < 1.8) mult = Math.max(mult, 1.8);
+
+  const grams = +(w * mult).toFixed(0);
+  const kcalFromProtein = grams * 4;
+  const caloriesInput = parseInt(document.getElementById('calories').value) || null;
+  const pct = caloriesInput ? Math.round((kcalFromProtein / caloriesInput) * 100) : null;
+
+  document.getElementById('grams').textContent = grams;
+  document.getElementById('kalp').textContent = kcalFromProtein + ' kcal';
+  document.getElementById('pct').textContent = pct === null ? '—' : pct + '%';
+}
+
+document.getElementById('calc').addEventListener('click', calc);
+
+document.getElementById('copy').addEventListener('click', ()=>{
+  const grams = document.getElementById('grams').textContent;
+  const kcal = document.getElementById('kalp').textContent;
+  const pct = document.getElementById('pct').textContent;
+  const text = `Ajánlott fehérje (fogyáshoz): ${grams} g/nap — ${kcal} (${pct} az össz. kalóriádhoz)`;
+  navigator.clipboard?.writeText(text).then(()=> alert('Másolva a vágólapra — küldheted a csoportba!'), ()=> alert('Nem sikerült másolni, másold kézzel.'));
+});
+</script>
+</body>
+</html>
